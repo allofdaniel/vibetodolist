@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../api/client';
+import * as authApi from '../api/auth.api';
+import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { useLocale } from '../hooks/useLocale';
 import type { AxiosError } from 'axios';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { saveAuth } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { locale, toggleLocale, t } = useLocale();
   const [email, setEmail] = useState('');
@@ -20,10 +22,8 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await api.post('/auth/login', { email, password });
-      localStorage.setItem('accessToken', res.data.accessToken);
-      localStorage.setItem('refreshToken', res.data.refreshToken);
-      localStorage.setItem('user', JSON.stringify(res.data.user));
+      const data = await authApi.login(email, password);
+      saveAuth(data.accessToken, data.refreshToken, data.user);
       navigate('/');
     } catch (err) {
       const axiosErr = err as AxiosError<{ error: { code: string; message: string } }>;

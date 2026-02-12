@@ -1,31 +1,26 @@
 const express = require('express');
-const { pool } = require('../db/pool');
 const { verifyToken } = require('../middleware/auth');
+const { validateCreate, validateUpdate } = require('../validators/todo.validator');
+const todoService = require('../services/todo.service');
 
 const router = express.Router();
 router.use(verifyToken);
 
-function isValidDate(str) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(str) && !isNaN(Date.parse(str));
+const ERROR_MAP = {
+  NOT_FOUND: [404, 'TODO_NOT_FOUND', '요청한 할일을 찾을 수 없습니다'],
+  FORBIDDEN: [403, 'FORBIDDEN', '접근 권한이 없습니다'],
+  NO_FIELDS: [400, 'INVALID_INPUT', '입력값이 올바르지 않습니다'],
+};
+
+function sendError(res, errorKey) {
+  const [status, code, message] = ERROR_MAP[errorKey];
+  return res.status(status).json({ error: { code, message } });
 }
 
-// T-BE-06: GET /api/todos
+// GET /api/todos
 router.get('/', async (req, res) => {
   try {
-    const result = await pool.query(
-      `SELECT id, user_id AS "userId", title, description, due_date AS "dueDate",
-              completed, created_at AS "createdAt", updated_at AS "updatedAt"
-       FROM todos WHERE user_id = $1 ORDER BY created_at DESC`,
-      [req.userId]
-    );
-
-    const today = new Date().toISOString().split('T')[0];
-    const todos = result.rows.map(t => ({
-      ...t,
-      dueDate: t.dueDate || null,
-      isOverdue: t.dueDate && t.dueDate < today && !t.completed,
-    }));
-
+    const todos = await todoService.getAll(req.userId);
     res.status(200).json({ todos });
   } catch (err) {
     console.error('할일 목록 조회 에러:', err);
@@ -33,34 +28,11 @@ router.get('/', async (req, res) => {
   }
 });
 
-// T-BE-05: POST /api/todos
-router.post('/', async (req, res) => {
+// POST /api/todos
+router.post('/', validateCreate, async (req, res) => {
   try {
     const { title, description, dueDate } = req.body;
-
-    if (!title || !title.trim()) {
-      return res.status(400).json({ error: { code: 'INVALID_INPUT', message: '입력값이 올바르지 않습니다' } });
-    }
-    if (title.length > 200) {
-      return res.status(400).json({ error: { code: 'INVALID_INPUT', message: '입력값이 올바르지 않습니다' } });
-    }
-    if (dueDate !== undefined && dueDate !== null && !isValidDate(dueDate)) {
-      return res.status(400).json({ error: { code: 'INVALID_INPUT', message: '입력값이 올바르지 않습니다' } });
-    }
-
-    const result = await pool.query(
-      `INSERT INTO todos (user_id, title, description, due_date)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, user_id AS "userId", title, description, due_date AS "dueDate",
-                 completed, created_at AS "createdAt", updated_at AS "updatedAt"`,
-      [req.userId, title.trim(), description || null, dueDate || null]
-    );
-
-    const todo = result.rows[0];
-    const today = new Date().toISOString().split('T')[0];
-    todo.dueDate = todo.dueDate || null;
-    todo.isOverdue = todo.dueDate && todo.dueDate < today && !todo.completed;
-
+    const todo = await todoService.create(req.userId, title, description, dueDate);
     res.status(201).json({ todo });
   } catch (err) {
     console.error('할일 추가 에러:', err);
@@ -68,103 +40,42 @@ router.post('/', async (req, res) => {
   }
 });
 
-// T-BE-07: PUT /api/todos/:id
-router.put('/:id', async (req, res) => {
+// PUT /api/todos/:id
+router.put('/:id', validateUpdate, async (req, res) => {
   try {
-    const { id } = req.params;
     const { title, description, dueDate } = req.body;
+    const result = await todoService.update(req.params.id, req.userId, { title, description, dueDate });
 
-    const existing = await pool.query('SELECT user_id FROM todos WHERE id = $1', [id]);
-    if (existing.rows.length === 0) {
-      return res.status(404).json({ error: { code: 'TODO_NOT_FOUND', message: '요청한 할일을 찾을 수 없습니다' } });
-    }
-    if (existing.rows[0].user_id !== req.userId) {
-      return res.status(403).json({ error: { code: 'FORBIDDEN', message: '접근 권한이 없습니다' } });
-    }
+    if (result.error) return sendError(res, result.error);
 
-    if (title !== undefined && (!title.trim() || title.length > 200)) {
-      return res.status(400).json({ error: { code: 'INVALID_INPUT', message: '입력값이 올바르지 않습니다' } });
-    }
-
-    const sets = [];
-    const vals = [];
-    let idx = 1;
-
-    if (title !== undefined) { sets.push(`title = $${idx++}`); vals.push(title.trim()); }
-    if (description !== undefined) { sets.push(`description = $${idx++}`); vals.push(description); }
-    if (dueDate !== undefined) { sets.push(`due_date = $${idx++}`); vals.push(dueDate || null); }
-
-    if (sets.length === 0) {
-      return res.status(400).json({ error: { code: 'INVALID_INPUT', message: '입력값이 올바르지 않습니다' } });
-    }
-
-    vals.push(id);
-    const result = await pool.query(
-      `UPDATE todos SET ${sets.join(', ')} WHERE id = $${idx}
-       RETURNING id, user_id AS "userId", title, description, due_date AS "dueDate",
-                 completed, created_at AS "createdAt", updated_at AS "updatedAt"`,
-      vals
-    );
-
-    const todo = result.rows[0];
-    const today = new Date().toISOString().split('T')[0];
-    todo.dueDate = todo.dueDate || null;
-    todo.isOverdue = todo.dueDate && todo.dueDate < today && !todo.completed;
-
-    res.status(200).json({ todo });
+    res.status(200).json({ todo: result.todo });
   } catch (err) {
     console.error('할일 수정 에러:', err);
     res.status(500).json({ error: { code: 'SERVER_ERROR', message: '서버 내부 오류가 발생했습니다' } });
   }
 });
 
-// T-BE-08: PATCH /api/todos/:id/complete
+// PATCH /api/todos/:id/complete
 router.patch('/:id/complete', async (req, res) => {
   try {
-    const { id } = req.params;
+    const result = await todoService.toggleComplete(req.params.id, req.userId);
 
-    const existing = await pool.query('SELECT user_id, completed FROM todos WHERE id = $1', [id]);
-    if (existing.rows.length === 0) {
-      return res.status(404).json({ error: { code: 'TODO_NOT_FOUND', message: '요청한 할일을 찾을 수 없습니다' } });
-    }
-    if (existing.rows[0].user_id !== req.userId) {
-      return res.status(403).json({ error: { code: 'FORBIDDEN', message: '접근 권한이 없습니다' } });
-    }
+    if (result.error) return sendError(res, result.error);
 
-    const newCompleted = !existing.rows[0].completed;
-    const result = await pool.query(
-      `UPDATE todos SET completed = $1 WHERE id = $2
-       RETURNING id, user_id AS "userId", title, description, due_date AS "dueDate",
-                 completed, created_at AS "createdAt", updated_at AS "updatedAt"`,
-      [newCompleted, id]
-    );
-
-    const todo = result.rows[0];
-    const today = new Date().toISOString().split('T')[0];
-    todo.dueDate = todo.dueDate || null;
-    todo.isOverdue = todo.dueDate && todo.dueDate < today && !todo.completed;
-
-    res.status(200).json({ todo });
+    res.status(200).json({ todo: result.todo });
   } catch (err) {
     console.error('할일 토글 에러:', err);
     res.status(500).json({ error: { code: 'SERVER_ERROR', message: '서버 내부 오류가 발생했습니다' } });
   }
 });
 
-// T-BE-09: DELETE /api/todos/:id
+// DELETE /api/todos/:id
 router.delete('/:id', async (req, res) => {
   try {
-    const { id } = req.params;
+    const result = await todoService.remove(req.params.id, req.userId);
 
-    const existing = await pool.query('SELECT user_id FROM todos WHERE id = $1', [id]);
-    if (existing.rows.length === 0) {
-      return res.status(404).json({ error: { code: 'TODO_NOT_FOUND', message: '요청한 할일을 찾을 수 없습니다' } });
-    }
-    if (existing.rows[0].user_id !== req.userId) {
-      return res.status(403).json({ error: { code: 'FORBIDDEN', message: '접근 권한이 없습니다' } });
-    }
+    if (result.error) return sendError(res, result.error);
 
-    await pool.query('DELETE FROM todos WHERE id = $1', [id]);
     res.sendStatus(204);
   } catch (err) {
     console.error('할일 삭제 에러:', err);

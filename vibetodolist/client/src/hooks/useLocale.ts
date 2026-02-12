@@ -3,7 +3,7 @@ import ko from '../i18n/ko';
 import en from '../i18n/en';
 
 export type Locale = 'ko' | 'en';
-type Translations = typeof ko;
+type Translations = Record<keyof typeof ko, string>;
 
 const translations: Record<Locale, Translations> = { ko, en };
 

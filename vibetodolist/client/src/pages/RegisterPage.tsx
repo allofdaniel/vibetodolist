@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../api/client';
+import * as authApi from '../api/auth.api';
 import { useTheme } from '../hooks/useTheme';
 import { useLocale } from '../hooks/useLocale';
 import type { AxiosError } from 'axios';
@@ -40,7 +40,7 @@ export default function RegisterPage() {
     setLoading(true);
     setError('');
     try {
-      await api.post('/auth/register', { email, password, name: name.trim() });
+      await authApi.register(email, password, name);
       navigate('/login');
     } catch (err) {
       const axiosErr = err as AxiosError<{ error: { code: string; message: string } }>;

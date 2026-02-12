@@ -71,18 +71,19 @@ describe('T-BE-03: 로그인', () => {
   it('AC-11: 올바른 인증 → 200 + token + user', async () => {
     const r = await request(app).post('/api/auth/login').send({ email: 'user@test.com', password: 'pass1234' });
     expect(r.status).toBe(200);
-    expect(r.body.token).toBeDefined();
+    expect(r.body.accessToken).toBeDefined();
+    expect(r.body.refreshToken).toBeDefined();
     expect(r.body.user.id).toBeDefined();
-    token = r.body.token;
+    token = r.body.accessToken;
     userId = r.body.user.id;
   });
   it('AC-12: JWT에 userId 포함', () => {
     const decoded = jwt.decode(token);
     expect(decoded.userId).toBe(userId);
   });
-  it('AC-13: JWT 유효기간 24시간', () => {
+  it('AC-13: JWT 유효기간 15분', () => {
     const decoded = jwt.decode(token);
-    expect(decoded.exp - decoded.iat).toBe(86400);
+    expect(decoded.exp - decoded.iat).toBe(900);
   });
   it('AC-14: 미등록 이메일 → 401', async () => {
     const r = await request(app).post('/api/auth/login').send({ email: 'no@test.com', password: 'pass1234' });
@@ -179,7 +180,7 @@ describe('T-BE-06: 할일 목록 조회', () => {
     const r = await request(app).post('/api/auth/register').send({ email: 'other@test.com', password: 'pass1234', name: '타인' });
     otherUserId = r.body.user.id;
     const lr = await request(app).post('/api/auth/login').send({ email: 'other@test.com', password: 'pass1234' });
-    otherToken = lr.body.token;
+    otherToken = lr.body.accessToken;
     await request(app).post('/api/todos').set('Authorization', `Bearer ${otherToken}`).send({ title: '타인할일' });
   });
   it('AC-29: 본인 할일만 반환', async () => {
@@ -202,7 +203,7 @@ describe('T-BE-06: 할일 목록 조회', () => {
     // otherToken has at least one todo, so test with a fresh user
     const fr = await request(app).post('/api/auth/register').send({ email: 'fresh@test.com', password: 'pass1234', name: 'f' });
     const fl = await request(app).post('/api/auth/login').send({ email: 'fresh@test.com', password: 'pass1234' });
-    const r2 = await request(app).get('/api/todos').set('Authorization', `Bearer ${fl.body.token}`);
+    const r2 = await request(app).get('/api/todos').set('Authorization', `Bearer ${fl.body.accessToken}`);
     expect(r2.body.todos).toEqual([]);
   });
   it('AC-33: 미인증 → 401', async () => {
