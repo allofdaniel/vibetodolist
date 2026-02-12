@@ -1,0 +1,88 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* 라이트 모드 (기본) */
+:root {
+  --bg: #f5f5f5;
+  --bg-card: #fff;
+  --bg-input: #fff;
+  --text: #333;
+  --text-secondary: #555;
+  --text-muted: #666;
+  --text-placeholder: #888;
+  --border: #e0e0e0;
+  --border-input: #ccc;
+  --border-card-action: #f0f0f0;
+  --primary: #4a90d9;
+  --primary-hover: #357abd;
+  --primary-disabled: #b0c4de;
+  --error-bg: #fdecea;
+  --error: #c62828;
+  --success: #2e7d32;
+  --overdue-border: #e57373;
+  --overdue-bg: #fff5f5;
+  --tab-inactive: #888;
+  --tab-count-bg: #e8e8e8;
+  --tab-count-text: #555;
+  --btn-bg: #eee;
+  --btn-bg-hover: #ddd;
+  --btn-action-bg: #fff;
+  --btn-edit-hover: #e8f0fe;
+  --btn-delete-hover: #fdecea;
+  --btn-cancel-hover: #eee;
+  --link: #4a90d9;
+  --shadow-hover: rgba(0, 0, 0, 0.08);
+  --completed-opacity: 0.65;
+  --completed-text: #999;
+}
+
+/* 다크 모드 */
+[data-theme="dark"] {
+  --bg: #1a1a2e;
+  --bg-card: #16213e;
+  --bg-input: #1a1a2e;
+  --text: #e0e0e0;
+  --text-secondary: #b0b0b0;
+  --text-muted: #999;
+  --text-placeholder: #777;
+  --border: #2a2a4a;
+  --border-input: #3a3a5a;
+  --border-card-action: #2a2a4a;
+  --primary: #5a9fd9;
+  --primary-hover: #4a8fc9;
+  --primary-disabled: #3a5a7a;
+  --error-bg: #3a1a1a;
+  --error: #ef5350;
+  --success: #66bb6a;
+  --overdue-border: #b71c1c;
+  --overdue-bg: #2a1515;
+  --tab-inactive: #777;
+  --tab-count-bg: #2a2a4a;
+  --tab-count-text: #b0b0b0;
+  --btn-bg: #2a2a4a;
+  --btn-bg-hover: #3a3a5a;
+  --btn-action-bg: #1a1a2e;
+  --btn-edit-hover: #1a2a4a;
+  --btn-delete-hover: #3a1a1a;
+  --btn-cancel-hover: #2a2a4a;
+  --link: #5a9fd9;
+  --shadow-hover: rgba(0, 0, 0, 0.3);
+  --completed-opacity: 0.5;
+  --completed-text: #666;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background-color: var(--bg);
+  min-width: 320px;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+#root {
+  min-height: 100vh;
+}

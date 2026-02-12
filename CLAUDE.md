@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **vibetodolist** - 인증 기반 개인 일정관리(Todo) 웹 애플리케이션. 프로젝트 기획서는 `vibetodolist/ss.md`에 정의되어 있다.
 
+# 반드시 준수할 것 
+- 모든 대화는 한국어로 진행 
+- 오버엔지니어링 금지
+
 ### 핵심 기능 요구사항
 - 회원가입 및 로그인 (인증 기반)
 - 인증된 사용자만 할일 CRUD (추가/조회/수정/삭제/완료처리)

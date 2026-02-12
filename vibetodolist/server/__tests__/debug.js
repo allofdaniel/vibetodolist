@@ -1,0 +1,12 @@
+console.log('1:dotenv');
+require('dotenv').config();
+console.log('2:express');
+const express = require('express');
+console.log('3:cors');
+const cors = require('cors');
+console.log('4:pool');
+const { pool } = require('../db/pool');
+console.log('5:bcryptjs');
+const bcrypt = require('bcryptjs');
+console.log('6:all loaded');
+pool.end().then(() => { console.log('7:done'); process.exit(0); });
